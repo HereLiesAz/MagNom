@@ -77,8 +77,8 @@ Bluetooth transport is Bluetooth Classic SPP (RFCOMM) to a paired device whose n
 protocol (`T1:`/`T2:`/`SPOOF`) that needs matching firmware and has not been verified against
 hardware. The audio (F2F) transport works on any device with audio output.
 
-Not wired up yet: `SwipeDecoder` and `Wav` (decoding a recorded swipe) are tested core code with
-no UI entry point, and backups are stored in the app's own folder with no export or import UI.
+The Analyzer can fill a track from a recorded swipe (**Import swipe from WAV**: 16-bit mono PCM),
+and Settings can export an encrypted backup to a file and import one back.
 
 ## Legal
 

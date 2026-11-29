@@ -18,6 +18,10 @@ object BackupCrypto {
     private const val IV_LEN = 12
     private const val KEY_BITS = 256
 
+    /** Cheap structural check (version byte and minimum length); the password is what really authenticates. */
+    fun looksLikeBackup(blob: ByteArray): Boolean =
+        blob.size > 1 + SALT_LEN + IV_LEN && blob[0] == VERSION
+
     fun encrypt(plaintext: ByteArray, password: CharArray): ByteArray {
         val random = SecureRandom()
         val salt = ByteArray(SALT_LEN).also { random.nextBytes(it) }

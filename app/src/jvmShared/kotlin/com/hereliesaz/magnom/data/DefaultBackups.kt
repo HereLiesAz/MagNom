@@ -53,6 +53,25 @@ class DefaultBackups(
         }
     }
 
+    override suspend fun export(name: String): Result<ByteArray> = withContext(Dispatchers.IO) {
+        runCatching {
+            val file = File(baseDir, File(name).name)
+            require(file.exists()) { "Backup not found" }
+            file.readBytes()
+        }
+    }
+
+    override suspend fun import(bytes: ByteArray): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(bytes.size <= MAX_IMPORT_BYTES) { "File is too large to be a backup" }
+            require(BackupCrypto.looksLikeBackup(bytes)) { "Not a MagNom backup file" }
+            baseDir.mkdirs()
+            val file = File(baseDir, "magnom-imported-${System.currentTimeMillis()}.$EXT")
+            file.writeBytes(bytes)
+            file.name
+        }
+    }
+
     override suspend fun delete(name: String) {
         withContext(Dispatchers.IO) { runCatching { File(baseDir, File(name).name).delete() } }
     }
@@ -60,5 +79,6 @@ class DefaultBackups(
     companion object {
         const val EXT = "mnb"
         const val MIN_PASSWORD = 8
+        private const val MAX_IMPORT_BYTES = 64L * 1024 * 1024
     }
 }

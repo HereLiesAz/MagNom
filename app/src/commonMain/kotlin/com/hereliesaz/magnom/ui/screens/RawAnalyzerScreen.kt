@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.magnom.ui.RawAnalyzerViewModel
+import com.hereliesaz.magnom.ui.rememberFileTransfer
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -30,6 +32,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun RawAnalyzerScreen(onDone: () -> Unit) {
     val vm: RawAnalyzerViewModel = koinViewModel()
     val s by vm.state.collectAsState()
+    val transfer = rememberFileTransfer()
     LaunchedEffect(s.saved) { if (s.saved) onDone() }
     // Fresh form (and a new card id) for the next visit, so saves never overwrite each other.
     DisposableEffect(Unit) { onDispose { vm.reset() } }
@@ -38,6 +41,10 @@ fun RawAnalyzerScreen(onDone: () -> Unit) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+
+        OutlinedButton(onClick = { transfer.open(vm::importWav) }, modifier = Modifier.fillMaxWidth()) {
+            Text("Import swipe from WAV")
+        }
 
         OutlinedTextField(s.label, vm::onLabel, label = { Text("Label") }, singleLine = true, modifier = Modifier.fillMaxWidth())
 

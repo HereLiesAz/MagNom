@@ -20,6 +20,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +29,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.magnom.domain.BackupInfo
 import com.hereliesaz.magnom.ui.SettingsViewModel
+import com.hereliesaz.magnom.ui.rememberFileTransfer
+import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -38,6 +41,8 @@ fun SettingsScreen() {
     val backupMessage by vm.backupMessage.collectAsState()
     // Probed once per visit, not on every recomposition (probing touches USB/Bluetooth).
     val transports = remember { vm.transports() }
+    val scope = rememberCoroutineScope()
+    val transfer = rememberFileTransfer()
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -78,6 +83,12 @@ fun SettingsScreen() {
             onCreate = vm::createBackup,
             onRestore = vm::restoreBackup,
             onDelete = vm::deleteBackup,
+            onExport = { name ->
+                scope.launch {
+                    vm.backupBytes(name)?.let { bytes -> transfer.save(name, bytes) { ok -> vm.reportExport(ok) } }
+                }
+            },
+            onImport = { transfer.open { bytes -> vm.importBackup(bytes) } },
         )
 
         HorizontalDivider()
@@ -97,6 +108,8 @@ private fun BackupSection(
     onCreate: (String) -> Unit,
     onRestore: (String, String) -> Unit,
     onDelete: (String) -> Unit,
+    onExport: (String) -> Unit,
+    onImport: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Backup & restore", style = MaterialTheme.typography.titleMedium)
@@ -122,6 +135,8 @@ private fun BackupSection(
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Create backup") }
 
+        TextButton(onClick = onImport, modifier = Modifier.fillMaxWidth()) { Text("Import backup file") }
+
         if (backups.isNotEmpty()) {
             Text("Saved backups", style = MaterialTheme.typography.bodyMedium)
             backups.forEach { info ->
@@ -136,6 +151,7 @@ private fun BackupSection(
                         onClick = { onRestore(info.name, password) },
                         enabled = password.isNotEmpty(),
                     ) { Text("Restore") }
+                    TextButton(onClick = { onExport(info.name) }) { Text("Export") }
                     TextButton(onClick = { onDelete(info.name) }) { Text("Delete") }
                 }
             }
