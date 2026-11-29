@@ -108,6 +108,23 @@ class SettingsViewModel(
         }
     }
 
+    /** Encrypted bytes of a backup, ready to hand to a save dialog. Reports a failure message itself. */
+    suspend fun backupBytes(name: String): ByteArray? =
+        backups.export(name).getOrElse { _backupMessage.value = "Export failed: ${it.message}"; null }
+
+    fun reportExport(ok: Boolean) {
+        _backupMessage.value = if (ok) "Backup exported." else "Export cancelled or failed."
+    }
+
+    fun importBackup(bytes: ByteArray) {
+        viewModelScope.launch {
+            backups.import(bytes).fold(
+                onSuccess = { _backupMessage.value = "Imported $it. Enter its password and tap Restore."; _backupList.value = backups.list() },
+                onFailure = { _backupMessage.value = "Import failed: ${it.message}" },
+            )
+        }
+    }
+
     fun deleteBackup(name: String) {
         viewModelScope.launch { backups.delete(name); _backupList.value = backups.list() }
     }

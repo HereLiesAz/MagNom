@@ -16,10 +16,25 @@ plugins {
 val versionProps = Properties().apply {
     rootProject.file("version.properties").inputStream().use { load(it) }
 }
-val appVersionName = "${versionProps["major"]}.${versionProps["minor"]}.${versionProps["patch"]}"
-val appVersionCode = ((versionProps["major"] as String).toInt() * 10000) +
-        ((versionProps["minor"] as String).toInt() * 100) +
-        (versionProps["patch"] as String).toInt()
+// version.properties carries two spellings of the same numbers (versionMajor/... and
+// major/...); accept either so a bot rewriting one set can't break the build.
+fun versionPart(canonical: String, legacy: String): Int =
+    ((versionProps[canonical] ?: versionProps[legacy]) as String).trim().toInt()
+
+val versionMajor = versionPart("versionMajor", "major")
+val versionMinor = versionPart("versionMinor", "minor")
+val versionPatch = versionPart("versionPatch", "patch")
+
+// CI passes -PversionBuild=<commit count>; local builds fall back to the file's value.
+val versionBuild = (providers.gradleProperty("versionBuild").orNull ?: versionProps["versionBuild"] as String?)
+    ?.trim()?.toIntOrNull()?.coerceIn(0, 9_999) ?: 0
+
+// Marketing version (also the desktop package version, which jpackage requires as X.Y.Z).
+val appVersionName = "$versionMajor.$versionMinor.$versionPatch"
+// What the APK reports: the release file name's 1.3.0.N.
+val apkVersionName = if (versionBuild > 0) "$appVersionName.$versionBuild" else appVersionName
+// Rises with every CI build, so successive debug APKs install over each other.
+val appVersionCode = (versionMajor * 10_000 + versionMinor * 100 + versionPatch) * 10_000 + versionBuild
 
 kotlin {
     jvmToolchain(21)
@@ -99,7 +114,7 @@ android {
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = appVersionCode
-        versionName = appVersionName
+        versionName = apkVersionName
     }
 
     buildTypes {

@@ -3,8 +3,10 @@ package com.hereliesaz.magnom.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hereliesaz.magnom.core.Lrc
+import com.hereliesaz.magnom.core.SwipeDecoder
 import com.hereliesaz.magnom.core.TrackCodec
 import com.hereliesaz.magnom.core.TrackFormat
+import com.hereliesaz.magnom.core.Wav
 import com.hereliesaz.magnom.domain.Card
 import com.hereliesaz.magnom.domain.CardRepository
 import com.hereliesaz.magnom.domain.newId
@@ -90,6 +92,23 @@ class RawAnalyzerViewModel(private val repo: CardRepository) : ViewModel() {
     fun onTrack1(v: String) = _state.update { it.copy(track1 = v, track1Valid = Lrc.validate(v, TrackFormat.TRACK1), error = null).withDecoded() }
     fun onTrack2(v: String) = _state.update { it.copy(track2 = v, track2Valid = Lrc.validate(v, TrackFormat.TRACK2), error = null).withDecoded() }
     fun onLabel(v: String) = _state.update { it.copy(label = v) }
+
+    /**
+     * Fill a track from a recorded swipe (16-bit mono WAV from a read head or audio jack).
+     * Decoding is [SwipeDecoder]; the result lands in the same field a typed track would.
+     */
+    fun importWav(bytes: ByteArray) {
+        runCatching {
+            val swipe = SwipeDecoder.decode(Wav.decode(bytes))
+                ?: error("No readable swipe found in that recording")
+            swipe
+        }.fold(
+            onSuccess = { swipe ->
+                if (swipe.format == TrackFormat.TRACK1) onTrack1(swipe.track) else onTrack2(swipe.track)
+            },
+            onFailure = { e -> _state.update { it.copy(error = e.message ?: "Could not read that recording") } },
+        )
+    }
 
     /** Fresh form with a new card id. Called when the screen leaves, so the next entry starts clean. */
     fun reset() { _state.value = RawUiState(id = newId()) }
