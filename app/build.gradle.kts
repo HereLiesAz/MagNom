@@ -76,7 +76,7 @@ kotlin {
         }
 
         androidMain.dependencies {
-            implementation("com.github.HereLiesAz.AzNavRail:aznavrail-updates-compat:12.5")
+            implementation("com.github.HereLiesAz.AzNavRail:aznavrail-updates-compat:7052fedf07d3235b74c4848ab5284031393c6d5b")
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.core.ktx)
             implementation(libs.androidx.biometric)
@@ -116,7 +116,10 @@ android {
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = appVersionCode
         versionName = apkVersionName
+        buildConfigField("boolean", "PUBLISHED_GITHUB_BUILD", (versionBuild > 0 && providers.gradleProperty("versionBuild").isPresent && providers.environmentVariable("GITHUB_EVENT_NAME").orNull == "push" && providers.environmentVariable("GITHUB_REF").orNull == "refs/heads/main").toString())
     }
+
+    buildFeatures { buildConfig = true }
 
     buildTypes {
         release {

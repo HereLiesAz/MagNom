@@ -63,7 +63,13 @@ class MainActivity : FragmentActivity() {
         setContent {
             if (unlocked) {
                 // Do not put an update dialog over the app-lock prompt.
-                LaunchedEffect(Unit) { AzUpdateChecker.check(this@MainActivity, "HereLiesAz/MagNom") }
+                LaunchedEffect(Unit) {
+                    if (BuildConfig.PUBLISHED_GITHUB_BUILD) {
+                        AzUpdateChecker.checkPublishedGitHubBuild(this@MainActivity, "HereLiesAz/MagNom")
+                    } else {
+                        AzUpdateChecker.check(this@MainActivity, "HereLiesAz/MagNom")
+                    }
+                }
                 App()
             } else {
                 LockScreen()
