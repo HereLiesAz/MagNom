@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import com.hereliesaz.aznavrail.updates.AzUpdateChecker
 import com.hereliesaz.magnom.domain.SettingsRepository
 import com.hereliesaz.magnom.transport.PermissionGate
 import kotlinx.coroutines.CompletableDeferred
@@ -61,6 +62,8 @@ class MainActivity : FragmentActivity() {
 
         setContent {
             if (unlocked) {
+                // Do not put an update dialog over the app-lock prompt.
+                LaunchedEffect(Unit) { AzUpdateChecker.check(this@MainActivity, "HereLiesAz/MagNom") }
                 App()
             } else {
                 LockScreen()

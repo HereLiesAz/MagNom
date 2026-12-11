@@ -18,6 +18,11 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        // The Android updater is independent of the common navigation library.
+        exclusiveContent {
+            forRepository { maven("https://raw.githubusercontent.com/HereLiesAz/AzNavRail/update-maven/") }
+            filter { includeModule("com.github.HereLiesAz.AzNavRail", "aznavrail-updates-compat") }
+        }
         google()
         // Google's mirror of Maven Central first: repo.maven.apache.org rate-limits (HTTP 429)
         // shared CI/cloud hosts, and Gradle treats that as fatal instead of falling through.

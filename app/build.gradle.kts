@@ -76,6 +76,7 @@ kotlin {
         }
 
         androidMain.dependencies {
+            implementation("com.github.HereLiesAz.AzNavRail:aznavrail-updates-compat:12.5")
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.core.ktx)
             implementation(libs.androidx.biometric)
